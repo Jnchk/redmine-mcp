@@ -14,7 +14,8 @@ import (
 )
 
 type readAttachmentIn struct {
-	ID int `json:"attachment_id" jsonschema:"attachment id shown by get_issue"`
+	ID       int    `json:"attachment_id" jsonschema:"attachment id shown by get_issue"`
+	Filename string `json:"filename" jsonschema:"attachment filename exactly as get_issue shows it; Redmine rejects a mismatch with 404"`
 }
 
 // inlineMax is how much of a text attachment is inlined; the bytes are always saved either way.
@@ -23,6 +24,9 @@ const inlineMax = 256 << 10
 func (d *Deps) readAttachment(ctx context.Context, in readAttachmentIn) (string, error) {
 	if in.ID <= 0 {
 		return "", fmt.Errorf("attachment_id is required")
+	}
+	if in.Filename == "" {
+		return "", fmt.Errorf("filename is required (copy it from get_issue)")
 	}
 	dir, err := attachmentDir(d)
 	if err != nil {
@@ -33,7 +37,7 @@ func (d *Deps) readAttachment(ctx context.Context, in readAttachmentIn) (string,
 	if err != nil {
 		return "", fmt.Errorf("staging attachment %d: %w", in.ID, err)
 	}
-	name, n, err := d.C.DownloadAttachment(ctx, in.ID, tmp)
+	name, n, err := d.C.DownloadAttachment(ctx, in.ID, in.Filename, tmp)
 	if closeErr := tmp.Close(); err == nil {
 		err = closeErr
 	}

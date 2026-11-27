@@ -96,7 +96,7 @@ func fakeRedmine(t *testing.T) (*httptest.Server, *string) {
 			"relations":[{"id":1,"issue_id":123,"issue_to_id":456,"relation_type":"relates"}]}}`))
 	})
 
-	mux.HandleFunc("/attachments/download/88/attachment", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/attachments/download/88/notes.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="notes.txt"`)
 		io.WriteString(w, "hello attachment\n")
 	})
@@ -205,7 +205,7 @@ func TestReadAttachment(t *testing.T) {
 	d := &Deps{C: c, M: redmine.NewMeta(c, time.Minute), DefaultLimit: 25, ReadOnly: true, Upload: st}
 	cs := connect(t, d)
 
-	got, isErr := call(t, cs, "read_attachment", map[string]any{"attachment_id": 88})
+	got, isErr := call(t, cs, "read_attachment", map[string]any{"attachment_id": 88, "filename": "notes.txt"})
 	if isErr {
 		t.Fatalf("read_attachment = %q", got)
 	}

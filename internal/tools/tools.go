@@ -58,7 +58,7 @@ func Register(srv *mcp.Server, d *Deps) {
 
 	add(srv, &mcp.Tool{
 		Name:        "read_attachment",
-		Description: "Download one issue attachment into this server's staging directory and return its name, size, saved path and content type; text files up to 256 KiB are also inlined. Get the attachment_id from get_issue.",
+		Description: "Download one issue attachment into this server's staging directory and return its name, size, saved path and content type; text files up to 256 KiB are also inlined. Pass attachment_id and filename exactly as get_issue prints them (Redmine answers 404 when the filename does not match).",
 		Annotations: readOnly,
 	}, d.readAttachment)
 

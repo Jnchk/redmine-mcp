@@ -6,13 +6,17 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
 )
 
 // DownloadAttachment streams one attachment to w and reports its stored name and byte count.
-func (c *Client) DownloadAttachment(ctx context.Context, id int, w io.Writer) (string, int64, error) {
-	// attachments#download looks the record up by id; the trailing filename is cosmetic.
-	target := c.base + "/attachments/download/" + strconv.Itoa(id) + "/attachment"
+// filename must match the record exactly: Redmine answers 404 when the URL segment differs.
+func (c *Client) DownloadAttachment(ctx context.Context, id int, filename string, w io.Writer) (string, int64, error) {
+	if filename == "" {
+		return "", 0, fmt.Errorf("redmine: attachment %d: filename is required", id)
+	}
+	target := c.base + "/attachments/download/" + strconv.Itoa(id) + "/" + url.PathEscape(filename)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return "", 0, fmt.Errorf("redmine: building request: %w", err)

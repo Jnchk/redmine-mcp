@@ -30,11 +30,11 @@ func TestDownloadAttachment(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	name, n, err := c.DownloadAttachment(context.Background(), 77, &buf)
+	name, n, err := c.DownloadAttachment(context.Background(), 77, "notes.txt", &buf)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if gotPath != "/redmine/attachments/download/77/attachment" {
+	if gotPath != "/redmine/attachments/download/77/notes.txt" {
 		t.Fatalf("path = %q", gotPath)
 	}
 	if gotKey != "secret" || gotAccept != "*/*" {
@@ -59,7 +59,7 @@ func TestDownloadAttachmentError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, err = c.DownloadAttachment(context.Background(), 404, &bytes.Buffer{})
+	_, _, err = c.DownloadAttachment(context.Background(), 404, "gone.txt", &bytes.Buffer{})
 	if err == nil {
 		t.Fatal("want an error")
 	}
@@ -82,7 +82,7 @@ func TestDownloadAttachmentAboveLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	if _, _, err := c.DownloadAttachment(context.Background(), 9, &buf); err == nil || !strings.Contains(err.Error(), "above the 4 byte limit") {
+	if _, _, err := c.DownloadAttachment(context.Background(), 9, "big.bin", &buf); err == nil || !strings.Contains(err.Error(), "above the 4 byte limit") {
 		t.Fatalf("error = %v", err)
 	}
 }

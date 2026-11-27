@@ -148,7 +148,7 @@ Names are snake_case, no prefix (dedicated server). Every tool returns a single 
 | `list_metadata` | read-only | `kind`: `trackers`, `statuses`, `priorities`, `activities`, `users`. Optional `q`. |
 | `search_issues` | read-only | The main query tool. Filters + pagination + optional full-text `q`. |
 | `get_issue` | read-only | One or more issues with description, attachments, relations, journals. |
-| `read_attachment` | read-only | Download one attachment into the staging dir; small text files are inlined. |
+| `read_attachment` | read-only | Download one attachment into the staging dir; small text files are inlined. Needs `attachment_id` **and** the exact `filename` from `get_issue` — Redmine returns 404 when the URL segment differs. |
 | `create_issue` | write | Create with optional attachments. |
 | `update_issue` | write, **destructive** | Fields, status, assignee, note, progress, attachments. |
 | `log_time` | write | Log hours against an issue. |
