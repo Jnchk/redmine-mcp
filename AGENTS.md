@@ -16,6 +16,32 @@ go test ./internal/redmine -run TestResolve       # one rule set
 
 `go.mod` pins `go 1.26.4`; keep it. Sole direct dependency: `github.com/modelcontextprotocol/go-sdk`.
 
+## Deployment
+
+One process serves one Redmine, so this box runs three instances of the same binary through the
+template unit `deploy/redmine-mcp@.service`, one env file each (`deploy/env.example`):
+
+| Instance | Env file | Listener |
+|---|---|---|
+| `neo` (default server) | `~/.config/redmine-mcp-neo/env` | `127.0.0.1:8888` |
+| `sh-issue` | `~/.config/redmine-mcp-sh-issue/env` | `127.0.0.1:8891` |
+| `sh-signature` | `~/.config/redmine-mcp-sh-signature/env` | `127.0.0.1:8889` |
+
+```bash
+install -Dm644 deploy/redmine-mcp@.service ~/.config/systemd/user/redmine-mcp@.service
+install -Dm600 deploy/env.example ~/.config/redmine-mcp-neo/env   # per instance, then fill it
+go install ./cmd/redmine-mcp
+systemctl --user daemon-reload
+systemctl --user enable --now redmine-mcp@neo
+journalctl --user -u redmine-mcp@neo -f
+```
+
+- `MCP_UPLOAD_DIR` must sit under the unit's `ReadWritePaths=%h/.cache/redmine-mcp`; the staging
+  directory is the only thing the process writes.
+- `whoami` runs at startup: a bad `REDMINE_URL` or `REDMINE_API_KEY` exits the process, so a
+  restart loop in `journalctl` means credentials, not the unit.
+- Add an instance with a new env file and `redmine-mcp@<name>`; do not duplicate the unit file.
+
 ## MCP rules that are easy to break
 
 - **stdout is the JSON-RPC wire under the stdio transport.** One `fmt.Println` corrupts the session. Logs go through `slog` to stderr (as `main` does). Never write to stdout in server code.
