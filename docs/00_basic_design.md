@@ -51,6 +51,7 @@ internal/redmine/              Redmine REST client (no MCP types)
 internal/tools/                MCP layer: schema in, compact text out
     tools.go                   registry, shared helpers, read-only guard
     issues.go                  search_issues, get_issue, create_issue, update_issue
+    attachments.go             read_attachment (download one attachment to staging)
     meta.go                    whoami, list_projects, list_metadata
     time.go                    log_time, list_time_entries
 internal/format/format.go      table/field rendering, truncation
@@ -147,12 +148,13 @@ Names are snake_case, no prefix (dedicated server). Every tool returns a single 
 | `list_metadata` | read-only | `kind`: `trackers`, `statuses`, `priorities`, `activities`, `users`. Optional `q`. |
 | `search_issues` | read-only | The main query tool. Filters + pagination + optional full-text `q`. |
 | `get_issue` | read-only | One or more issues with description, attachments, relations, journals. |
+| `read_attachment` | read-only | Download one attachment into the staging dir; small text files are inlined. |
 | `create_issue` | write | Create with optional attachments. |
 | `update_issue` | write, **destructive** | Fields, status, assignee, note, progress, attachments. |
 | `log_time` | write | Log hours against an issue. |
 | `list_time_entries` | read-only | Time entries for a project/user/date range. |
 
-Nine tools. Adding a tenth needs a reason; `update_issue` is intentionally the only "change things" entry point so the model does not have to choose between `add_comment`, `set_status`, `assign`, etc.
+Ten tools. `read_attachment` closes the only read gap: a model cannot fetch a Redmine attachment URL itself, so the server saves it under the staging directory and inlines small text. `update_issue` is intentionally the only "change things" entry point so the model does not have to choose between `add_comment`, `set_status`, `assign`, etc.
 
 ### Inputs that matter
 

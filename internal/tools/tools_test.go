@@ -96,6 +96,11 @@ func fakeRedmine(t *testing.T) (*httptest.Server, *string) {
 			"relations":[{"id":1,"issue_id":123,"issue_to_id":456,"relation_type":"relates"}]}}`))
 	})
 
+	mux.HandleFunc("/attachments/download/88/attachment", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="notes.txt"`)
+		io.WriteString(w, "hello attachment\n")
+	})
+
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv, lastStatus
@@ -185,6 +190,37 @@ func TestReadTools(t *testing.T) {
 	got, isErr = call(t, cs, "search_issues", map[string]any{"project": "nope"})
 	if !isErr || !strings.Contains(got, "unknown project") {
 		t.Fatalf("unknown project = %q (error=%v)", got, isErr)
+	}
+}
+
+func TestReadAttachment(t *testing.T) {
+	rs, _ := fakeRedmine(t)
+	c, _ := redmine.New(rs.URL, "k", time.Second, false, 1<<20)
+	dir := t.TempDir()
+	st, err := upload.New(dir, time.Minute, 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Read-only must not block a read tool.
+	d := &Deps{C: c, M: redmine.NewMeta(c, time.Minute), DefaultLimit: 25, ReadOnly: true, Upload: st}
+	cs := connect(t, d)
+
+	got, isErr := call(t, cs, "read_attachment", map[string]any{"attachment_id": 88})
+	if isErr {
+		t.Fatalf("read_attachment = %q", got)
+	}
+	saved := filepath.Join(dir, "dl", "88-notes.txt")
+	data, err := os.ReadFile(saved)
+	if err != nil {
+		t.Fatalf("saved file: %v", err)
+	}
+	if string(data) != "hello attachment\n" {
+		t.Fatalf("saved bytes = %q", data)
+	}
+	for _, want := range []string{"name: notes.txt", "size: 17 B", "saved: " + saved, "type: text/plain", "---\nhello attachment"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("read_attachment = %q, missing %q", got, want)
+		}
 	}
 }
 

@@ -57,6 +57,12 @@ func Register(srv *mcp.Server, d *Deps) {
 	}, d.getIssue)
 
 	add(srv, &mcp.Tool{
+		Name:        "read_attachment",
+		Description: "Download one issue attachment into this server's staging directory and return its name, size, saved path and content type; text files up to 256 KiB are also inlined. Get the attachment_id from get_issue.",
+		Annotations: readOnly,
+	}, d.readAttachment)
+
+	add(srv, &mcp.Tool{
 		Name: "create_issue",
 		Description: "Create an issue. project and subject are required; tracker, status, priority and assignee accept names or ids. " +
 			"Attachments: attach_paths are files on the machine running this server; attach_upload_ids are ids returned by POST " +
